@@ -2,12 +2,23 @@
 
 Run **Muse Glimmer 1.5 (30B, Q4_K)** as an OpenAI-compatible API on **Kaggle GPU T4 × 2** using `llama-server` and a free **ngrok static domain**. Optimized for coding agents like **OpenCode**, **Cline**, and **Roo Code**.
 
+```text
+IDE (OpenCode / Cline / Roo Code) ──► ngrok static URL ──► Kaggle 2×T4 (llama-server)
+```
+
 ## Features
 
 - **Pure `llama-server`:** Uses the text-only GGUF (`15.7 GB`) without Vision/DFlash overhead.
 - **T4-optimized:** Splits layers across both T4 GPUs with `--flash-attn off`.
 - **Agent-ready:** Configured with `-np 1` (prompt caching), `32K` context, `--jinja` (tool calling), and `--api-key` auth.
 - **Static URL:** Uses a free ngrok static domain so you never have to update your IDE config.
+
+## Repository Structure
+
+| File | Description |
+| :--- | :--- |
+| `01-download-model-dataset.ipynb` | *(Optional)* Downloads the GGUF model to cache it as a Kaggle Private Dataset. |
+| `02-muse-glimmer-agent-server.ipynb` | Runs `llama-server` on 2×T4 GPUs and exposes it via ngrok. |
 
 ## Prerequisites
 
@@ -19,27 +30,37 @@ Run **Muse Glimmer 1.5 (30B, Q4_K)** as an OpenAI-compatible API on **Kaggle GPU
 ## Quick Setup
 
 ### 1. (Optional) Cache the Model in a Kaggle Private Dataset
-Skip re-downloading 15.7 GB every session:
-1. Create a **CPU** Kaggle Notebook with **Internet: ON**.
-2. Download the GGUF into `/kaggle/working`:
-   ```bash
-   !curl -fL -o /kaggle/working/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf \
-     [https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf)
-   ```
+
+Skip re-downloading `15.7 GB` on every session (saves several minutes of startup time):
+
+1. Import **`01-download-model-dataset.ipynb`** into Kaggle.
+2. Set **Accelerator** to **CPU** and **Internet** to **ON**.
 3. Click **Save Version → Save & Run All**.
 4. Once finished, go to **Output → New Dataset** and save it as **Private**.
 
+<details>
+<summary>Alternative: Manual download command (if not using the notebook)</summary>
+
+```bash
+!curl -fL -o /kaggle/working/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf \
+  [https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf)
+```
+</details>
+
 ### 2. Run the Server Notebook
-1. Create or import the server notebook on Kaggle:
+
+1. Import **`02-muse-glimmer-agent-server.ipynb`** into Kaggle and configure:
    - **Accelerator:** `GPU T4 x2`
    - **Internet:** `ON`
-   - **Input (optional):** Attach your Private Dataset (otherwise the script downloads it to `/tmp` with `aria2c`).
+   - **Input (optional):** Attach your Private Dataset from Step 1 (make sure the dataset path in the notebook matches yours). If skipped, the script automatically downloads the model to `/tmp` via `aria2c`, which adds a few minutes per session.
 2. Go to **Add-ons → Secrets**, add and **enable** both:
-   - `NGROK_TOKEN`: Your ngrok authtoken
-   - `API_KEY`: Any secret string (e.g., `sk-kaggle-muse-xxxx`)
-3. Set `STATIC_DOMAIN` in the cell to your ngrok domain and run it.
+   - `NGROK_TOKEN`: Your ngrok authtoken.
+   - `API_KEY`: Any custom secret string you invent (e.g., `sk-kaggle-muse-xxxx`).
+3. Update `STATIC_DOMAIN` in the notebook cell to your ngrok domain and run all cells.
 
 ## Verify Connection
+
+Once the server prints that it is ready, test the endpoint from your local machine:
 
 ```bash
 curl -sS https://<your-domain>.ngrok-free.dev/v1/models \
@@ -49,6 +70,7 @@ curl -sS https://<your-domain>.ngrok-free.dev/v1/models \
 ## Coding Agent Config
 
 ### OpenCode (`~/.config/opencode/opencode.json`)
+
 ```json
 {
   "$schema": "[https://opencode.ai/config.json](https://opencode.ai/config.json)",
@@ -75,14 +97,16 @@ curl -sS https://<your-domain>.ngrok-free.dev/v1/models \
 ```
 
 ### Cline / Roo Code / Continue
+
 - **Provider:** OpenAI Compatible
 - **Base URL:** `https://<your-domain>.ngrok-free.dev/v1`
 - **API Key:** `<your-api-key>`
 - **Model ID:** `muse-glimmer-1.5`
 - **Context Window:** `32768`
 
-## Notes
+## Notes & Troubleshooting
 
-- **Save GPU quota (30h/week):** Always click **Stop Session** when done. Use **Quick Save** instead of *Save & Run All* for the server notebook.
+- **Save GPU quota (30h/week):** Always click **Stop Session** when done. Use **Quick Save** instead of **Save & Run All** for the server notebook.
 - **Stuck on `Adding data...`:** Check **Active Events** (bottom-left on Kaggle) and stop any other running GPU sessions.
+- **ngrok warning page:** Standard OpenAI-compatible API clients bypass it automatically; if testing in a browser or custom client, you may need to send the `ngrok-skip-browser-warning: true` header.
 - **Speed tip:** Use `reasoning_effort: "low"` or `"medium"` for faster tool-calling loops on T4.
