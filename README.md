@@ -43,7 +43,7 @@ Skip re-downloading `15.7 GB` on every session (saves several minutes of startup
 
 ```bash
 !curl -fL -o /kaggle/working/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf \
-  [https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf)
+  https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
 ```
 </details>
 
@@ -73,7 +73,7 @@ curl -sS https://<your-domain>.ngrok-free.dev/v1/models \
 
 ```json
 {
-  "$schema": "[https://opencode.ai/config.json](https://opencode.ai/config.json)",
+  "$schema": "https://opencode.ai/config.json",
   "provider": {
     "kaggle-muse": {
       "npm": "@ai-sdk/openai-compatible",
